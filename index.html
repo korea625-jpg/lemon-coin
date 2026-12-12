@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>레몬 위 동전 쌓기</title>
+  <meta name="description" content="물컵에 뜬 레몬 위에 동전을 쌓아요. 폰을 기울여 균형을 잡고, 몇 개까지 쌓는지 Top10에 도전하세요.">
+  <meta name="theme-color" content="#facc15">
+  <style>
+    :root {
+      --main: #facc15;
+      --main-soft: #fef9c3;
+      --main-dark: #854d0e;
+      --on-main: #422006;
+      --ink: #1f1a10;
+      --muted: #6b6250;
+      --line: #f1e3b0;
+      --bg: #fefce8;
+      --card: #ffffff;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+      line-height: 1.55;
+    }
+
+    .wrap { width: min(560px, 100% - 24px); margin-inline: auto; }
+
+    :focus-visible { outline: 3px solid var(--main-dark); outline-offset: 2px; }
+
+    .hero {
+      background: linear-gradient(135deg, #fde68a 0%, var(--main) 100%);
+      color: var(--on-main);
+      padding: 22px 0 18px;
+    }
+    .hero p { margin: 0 0 2px; opacity: 0.9; font-size: 0.95rem; }
+    .hero h1 { margin: 0; font-size: clamp(1.5rem, 6vw, 2.1rem); letter-spacing: -0.02em; }
+
+    main { padding: 14px 0 40px; }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px 12px;
+      background: var(--card);
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 1px 2px rgba(120, 90, 10, 0.08);
+    }
+
+    .hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .score { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; }
+    .lives { font-size: 1.2rem; letter-spacing: 2px; }
+    .best { color: var(--muted); font-size: 0.85rem; text-align: right; }
+
+    .stage-wrap { position: relative; }
+    .stage {
+      display: block;
+      width: 100%;
+      height: clamp(400px, 62vh, 560px);
+      border-radius: 12px;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: pointer;
+    }
+
+    .start {
+      position: absolute;
+      left: 50%;
+      top: 34%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 16px 30px;
+      border: 0;
+      border-radius: 20px;
+      background: var(--main);
+      color: var(--on-main);
+      font: inherit;
+      font-size: 1.25rem;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #ca8a04;
+    }
+    .start small { font-size: 0.8rem; font-weight: 600; opacity: 0.85; }
+    .start[hidden] { display: none; }
+
+    .status { margin: 0; min-height: 1.5em; color: var(--main-dark); font-weight: 700; text-align: center; }
+
+    .controls { display: grid; grid-template-columns: 64px 1fr 64px; gap: 8px; }
+    .hold, .btn, .chip {
+      min-height: 52px;
+      border: 1.5px solid var(--main-dark);
+      border-radius: 14px;
+      background: var(--card);
+      color: var(--main-dark);
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .hold { font-size: 1.3rem; }
+    .hold.is-down { background: var(--main); color: var(--on-main); }
+    .btn--primary { background: var(--main); border-color: #ca8a04; color: var(--on-main); }
+    .btn { padding: 6px 18px; }
+    a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+    .btn[hidden] { display: none; }
+
+    .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .chip { min-height: 40px; padding: 4px 14px; border-radius: 999px; font-size: 0.85rem; }
+    .chip[aria-pressed="true"] { background: var(--main); border-color: #ca8a04; color: var(--on-main); }
+    .hint { margin: 0; color: var(--muted); font-size: 0.85rem; }
+
+    .card {
+      margin-top: 14px;
+      padding: 18px;
+      background: var(--card);
+      border: 1.5px solid var(--line);
+      border-top: 4px solid var(--main);
+      border-radius: var(--radius);
+    }
+    .card[hidden] { display: none; }
+    .card h2 { margin: 0 0 6px; font-size: 1.15rem; }
+    .sub { margin: 0; color: var(--muted); font-size: 0.9rem; }
+    .big { margin: 6px 0; font-size: 1.6rem; font-weight: 800; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .badge { padding: 3px 12px; border-radius: 999px; background: var(--main-soft); color: var(--main-dark); font-size: 0.85rem; font-weight: 800; }
+    .badge--record { background: #fecdd3; color: #881337; }
+    .badge[hidden] { display: none; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+    .submit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+    .submit label { font-size: 0.9rem; font-weight: 700; }
+    .submit input {
+      flex: 1 1 120px;
+      min-width: 0;
+      min-height: 44px;
+      padding: 4px 12px;
+      border: 1.5px solid var(--line);
+      border-radius: 999px;
+      font: inherit;
+    }
+
+    .rank-note { margin: 8px 0; color: var(--muted); font-size: 0.85rem; min-height: 1.4em; }
+    .rank-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .rank-row {
+      display: grid;
+      grid-template-columns: 2.2em minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--bg);
+      font-variant-numeric: tabular-nums;
+    }
+    .rank-row.is-mine { background: var(--main-soft); box-shadow: inset 0 0 0 1.5px var(--main); }
+    .rank-no { font-weight: 800; text-align: center; }
+    .rank-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rank-score { color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+
+    .footer { padding: 0 0 28px; color: var(--muted); font-size: 0.8rem; text-align: center; }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p>물컵 위 레몬, 그 위에 동전. 몇 개까지 버틸까?</p>
+      <h1>레몬 위 동전 쌓기</h1>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="panel" aria-label="게임">
+      <div class="hud">
+        <span id="score" class="score" aria-label="쌓은 동전">🪙 0</span>
+        <span id="lives" class="lives" aria-label="남은 기회">❤️❤️❤️</span>
+        <span id="best" class="best"></span>
+      </div>
+
+      <div class="stage-wrap">
+        <canvas id="stage" class="stage" role="img" aria-label="물컵에 뜬 레몬 위에 동전을 쌓는 장면. 탭하면 동전이 떨어져요."></canvas>
+        <button id="start" class="start" type="button">▶ 시작하기<small>폰 기울기 센서를 사용해요</small></button>
+      </div>
+
+      <p id="status" class="status" aria-live="polite"></p>
+
+      <div class="controls">
+        <button id="left" class="hold" type="button" aria-label="왼쪽으로 기울이기">◀</button>
+        <button id="drop" class="btn btn--primary" type="button">🪙 동전 놓기</button>
+        <button id="right" class="hold" type="button" aria-label="오른쪽으로 기울이기">▶</button>
+      </div>
+
+      <div class="row">
+        <p class="hint">폰을 좌우로 기울여 레몬을 수평으로! 화면을 탭하면 동전이 떨어져요. 센서가 없으면 ◀ ▶ 를 꾹 누르세요.</p>
+        <button id="sound" class="chip" type="button" aria-pressed="true">🔊 소리</button>
+      </div>
+    </section>
+
+    <section id="result" class="card" aria-labelledby="result-title" tabindex="-1" hidden>
+      <h2 id="result-title">게임 끝!</h2>
+      <p id="reason" class="sub"></p>
+      <p id="result-big" class="big"></p>
+      <div class="badges">
+        <span id="grade" class="badge"></span>
+        <span id="record-tag" class="badge badge--record" hidden>🏆 내 최고 기록</span>
+      </div>
+      <div class="submit">
+        <label for="nick">닉네임</label>
+        <input id="nick" type="text" maxlength="12" autocomplete="nickname" placeholder="12자 이내">
+        <a id="submit-rank" class="btn btn--primary" href="#" target="_blank" rel="noopener noreferrer">랭킹에 올리기 ↗</a>
+      </div>
+      <p class="hint" style="margin-top:6px">GitHub 이슈로 기록이 올라가요. 올리려면 GitHub 로그인이 필요해요.</p>
+      <div class="actions">
+        <button id="again" class="btn" type="button">다시 하기</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="rank-title">
+      <h2 id="rank-title">🏆 Top 10</h2>
+      <div id="rank-tabs" class="row" role="group" aria-label="랭킹 종류" style="justify-content:flex-start">
+        <button class="chip" type="button" data-rank="global" aria-pressed="true">전체 랭킹</button>
+        <button class="chip" type="button" data-rank="local" aria-pressed="false">내 기록</button>
+        <button id="rank-refresh" class="chip" type="button" aria-label="랭킹 새로고침">↻</button>
+      </div>
+      <p id="rank-note" class="rank-note" aria-live="polite"></p>
+      <ol id="rank-list" class="rank-list"></ol>
+    </section>
+  </main>
+
+  <p class="footer wrap">센서는 https 주소에서만 동작해요. 세로로 들고, 시작할 때 든 자세가 수평 기준이에요.</p>
+
+  <script>
+  (() => {
+    "use strict";
+
+    /* ---------- 설정 ---------- */
+    const REPO = "korea625-jpg/lemon-coin"; // 전체 랭킹을 모으는 GitHub 저장소(이슈)
+    const STORE_KEY = "lemon-coin:v1";
+    const COIN_W = 48;            // 동전 너비(px)
+    const COIN_H = 8;             // 동전 두께(px)
+    const LEMON_RX = 64;          // 레몬 반지름
+    const LEMON_RY = 38;          // 레몬이 물에 잠긴 깊이
+    const LEMON_TOP_HALF = 58;    // 레몬 윗면에서 동전을 받칠 수 있는 반폭
+    const PERFECT_PX = 4;         // 이만큼 가까우면 퍼펙트
+    const FREEBOARD = 24;         // 레몬 윗면이 물 위로 나온 높이
+    const SINK_PER_COIN = 0.4;    // 동전 하나마다 가라앉는 깊이
+    const DROP_Y = 70;            // 동전이 왔다 갔다 하는 높이(화면 기준)
+    const GRAVITY = 1500;
+    const MAX_LIVES = 3;
+    const GRADES = [
+      { min: 35, title: "레몬의 신" },
+      { min: 20, title: "중력 무시자" },
+      { min: 10, title: "동전 장인" },
+      { min: 5, title: "균형 감각 있음" },
+      { min: 0, title: "레몬 새내기" },
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const canvas = $("stage");
+    const ctx = canvas.getContext("2d");
+    const el = {
+      score: $("score"), lives: $("lives"), best: $("best"), start: $("start"), status: $("status"),
+      left: $("left"), right: $("right"), drop: $("drop"), sound: $("sound"),
+      result: $("result"), reason: $("reason"), big: $("result-big"), grade: $("grade"), recordTag: $("record-tag"),
+      nick: $("nick"), submit: $("submit-rank"), again: $("again"),
+      rankNote: $("rank-note"), rankList: $("rank-list"),
+    };
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+    /* ---------- 기록 저장(이 폰의 브라우저에만) ---------- */
+    function loadStore() {
+      try {
+        const s = JSON.parse(localStorage.getItem(STORE_KEY));
+        if (s && typeof s === "object") {
+          return {
+            best: Number.isFinite(s.best) ? s.best : 0,
+            nick: typeof s.nick === "string" ? s.nick.slice(0, 12) : "",
+            sound: s.sound !== false,
+            runs: Array.isArray(s.runs)
+              ? s.runs.filter((r) => r && typeof r.name === "string" && Number.isFinite(r.coins) && Number.isFinite(r.perfect)).slice(0, 10)
+              : [],
+          };
+        }
+      } catch { /* 저장소를 못 쓰면 이번만 기억한다 */ }
+      return { best: 0, nick: "", sound: true, runs: [] };
+    }
+    function saveStore() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch { /* 무시 */ }
+    }
+    const store = loadStore();
+
+    /* ---------- 소리·진동 ---------- */
+    let audio = null;
+    function initAudio() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audio = audio || new AC();
+        if (audio.state === "suspended") audio.resume();
+      } catch { audio = null; }
+    }
+    function tone(freq, dur, type, vol, slideTo) {
+      if (!store.sound || !audio) return;
+      const t0 = audio.currentTime;
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      osc.type = type || "sine";
+      osc.frequency.setValueAtTime(freq, t0);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+      gain.gain.setValueAtTime(vol || 0.12, t0);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain);
+      gain.connect(audio.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    }
+    const sfx = {
+      clink() { tone(1900, 0.12, "triangle", 0.12); tone(2850, 0.08, "sine", 0.05); },
+      perfect() { tone(1568, 0.1, "triangle", 0.12); setTimeout(() => tone(2093, 0.18, "triangle", 0.12), 70); },
+      splash() { tone(520, 0.3, "sine", 0.12, 110); },
+      crash() {
+        for (let i = 0; i < 6; i += 1) setTimeout(() => tone(1300 + Math.random() * 1500, 0.1, "triangle", 0.09), i * 55);
+        tone(180, 0.5, "sawtooth", 0.04, 60);
+      },
+      life() { tone(880, 0.1, "sine", 0.1); setTimeout(() => tone(1320, 0.16, "sine", 0.1), 90); },
+    };
+    function buzz(pattern) { if (navigator.vibrate) navigator.vibrate(pattern); }
+
+    /* ---------- 게임 상태 ---------- */
+    let state = "ready";      // ready | playing | over
+    let coins = [];           // 쌓인 동전의 가로 위치(레몬 중심 기준)
+    let placed = 0;           // 쌓는 데 성공한 동전 수(점수)
+    let perfects = 0;
+    let combo = 0;
+    let lives = MAX_LIVES;
+    let theta = 0;            // 레몬 기울기(라디안, +면 오른쪽으로 기욺)
+    let omega = 0;
+    let lemonX = 0;
+    let lemonV = 0;
+    let tilt = 0;             // 지금 들어온 기울기(-1~1)
+    let buttonTilt = 0;
+    let sensorTilt = 0;
+    let gamma0 = null;        // 시작할 때 자세를 수평 기준으로 삼는다
+    let sensorOn = false;
+    let sensorAsked = false;
+    let slope = 0;
+    let slopeV = 0;
+    let phase = 0;
+    let falling = null;       // 떨어지는 중인 동전
+    let nextCoinAt = 0;
+    let debris = [];          // 떨어져 나간 동전
+    let splashes = [];
+    let floats = [];          // 떠오르는 글자
+    let camY = 0;
+    let t = 0;
+
+    /* ---------- 장면 배치 ---------- */
+    function geo() {
+      const W = canvas.clientWidth;
+      const H = canvas.clientHeight;
+      const bottom = H - 26;
+      const glassH = Math.min(250, H * 0.48);
+      const top = bottom - glassH;
+      const topHalf = Math.min(W * 0.42, 170);
+      return { W, H, cx: W / 2, bottom, top, topHalf, botHalf: topHalf * 0.78, waterY: top + glassH * 0.3 };
+    }
+    function halfAt(g, y) {
+      const k = clamp((y - g.top) / (g.bottom - g.top), 0, 1);
+      return g.topHalf + (g.botHalf - g.topHalf) * k;
+    }
+    function surfaceY(g, x) {
+      return g.waterY + slope * (x - g.cx) + 2.5 * Math.sin(x * 0.05 + t * 2.2);
+    }
+    function lemonOrigin(g) {
+      const ox = g.cx + lemonX;
+      return [ox, surfaceY(g, ox) - (FREEBOARD - coins.length * SINK_PER_COIN)];
+    }
+    // 레몬 위 좌표(가로 lx, 위쪽이 -) → 화면 좌표
+    function toWorld(g, lx, ly) {
+      const [ox, oy] = lemonOrigin(g);
+      const c = Math.cos(theta);
+      const s = Math.sin(theta);
+      return [ox + lx * c - ly * s, oy + lx * s + ly * c];
+    }
+    function topWorld(g) {
+      const n = coins.length;
+      return toWorld(g, n ? coins[n - 1] : 0, -n * COIN_H);
+    }
+    function moverX(g) { return g.cx + (g.topHalf - 4) * Math.sin(phase); }
+
+    /* ---------- 화면 글자 ---------- */
+    function setStatus(text) { el.status.textContent = text; }
+    function float(text, x, y, color) { floats.push({ text, x, y, born: t, color: color || "#854d0e" }); }
+    function showHud() {
+      el.score.textContent = "🪙 " + placed;
+      el.lives.textContent = "❤️".repeat(lives) + "🤍".repeat(MAX_LIVES - lives);
+      el.best.textContent = store.best ? "최고 " + store.best + "개" : "아직 기록 없음";
+    }
+
+    /* ---------- 균형 계산 ---------- */
+    // 위에서부터 내려오며, 받침(아래 동전이나 레몬) 밖으로 무게중심이 나가면 그 위가 무너진다.
+    function findCollapse() {
+      const tan = Math.tan(theta);
+      let sum = 0;
+      let hsum = 0;
+      let cnt = 0;
+      for (let j = coins.length - 1; j >= 0; j -= 1) {
+        sum += coins[j];
+        hsum += (j + 0.5) * COIN_H;
+        cnt += 1;
+        const support = j === 0 ? 0 : coins[j - 1];
+        const half = j === 0 ? LEMON_TOP_HALF : COIN_W / 2;
+        const lean = sum / cnt - support + (hsum / cnt - j * COIN_H) * tan;
+        if (Math.abs(lean) > half) return { level: j, dir: Math.sign(lean) || 1 };
+      }
+      return null;
+    }
+
+    function collapse(g, res) {
+      const fallen = coins.splice(res.level);
+      fallen.forEach((x, k) => {
+        const [wx, wy] = toWorld(g, x, -(res.level + k + 0.5) * COIN_H);
+        debris.push({ x: wx, y: wy, vx: res.dir * (70 + Math.random() * 140), vy: -50 - Math.random() * 90, a: theta, va: res.dir * (3 + Math.random() * 6) });
+      });
+      const [tx, ty] = topWorld(g);
+      float("와르르!", tx, ty - 30, "#b91c1c");
+      sfx.crash();
+      gameOver("와르르! 동전 탑이 무너졌어요.");
+    }
+
+    /* ---------- 동전 떨어뜨리기 ---------- */
+    function drop() {
+      if (state !== "playing" || falling || t < nextCoinAt) return;
+      const g = geo();
+      falling = { x: moverX(g), y: DROP_Y - camY, vy: 0 };
+    }
+
+    function land(g) {
+      const n = coins.length;
+      const [tx] = topWorld(g);
+      const supportHalf = n === 0 ? LEMON_TOP_HALF : COIN_W / 2;
+      let dx = (falling.x - tx) / Math.cos(theta);
+      const f = falling;
+      falling = null;
+
+      if (Math.abs(dx) > supportHalf + COIN_W / 2 - 8) {
+        // 받침에 못 올라가고 물로 풍덩
+        debris.push({ x: f.x, y: f.y, vx: Math.sign(dx) * 40, vy: 150, a: 0, va: Math.sign(dx) * 4 });
+        lives -= 1;
+        combo = 0;
+        buzz(90);
+        float("놓쳤어요!", f.x, f.y - 10, "#b91c1c");
+        showHud();
+        if (lives <= 0) { gameOver("동전을 세 번 놓쳤어요."); return; }
+        setStatus("놓쳤어요! 남은 기회 " + lives + "번");
+        nextCoinAt = t + 0.6;
+        return;
+      }
+
+      const perfect = Math.abs(dx) < PERFECT_PX;
+      if (perfect) {
+        dx = 0;
+        perfects += 1;
+        combo += 1;
+        omega *= 0.5; // 정확히 놓으면 흔들림이 잦아든다
+        float("퍼펙트!" + (combo > 1 ? " x" + combo : ""), f.x, f.y - 16, "#ca8a04");
+        sfx.perfect();
+        buzz([15, 30, 15]);
+        if (combo % 3 === 0 && lives < MAX_LIVES) {
+          lives += 1;
+          float("❤️ +1", f.x, f.y - 40, "#be123c");
+          setTimeout(sfx.life, 160);
+        }
+      } else {
+        combo = 0;
+        omega += dx * 0.004; // 한쪽에 놓으면 그쪽으로 기운다
+        sfx.clink();
+        buzz(15);
+      }
+      coins.push((n ? coins[n - 1] : 0) + dx);
+      placed += 1;
+      showHud();
+      nextCoinAt = t + 0.25;
+
+      if (FREEBOARD - coins.length * SINK_PER_COIN < -4) gameOver("동전이 너무 무거워서 레몬이 물에 잠겼어요.");
+    }
+
+    /* ---------- 진행 ---------- */
+    function update(dt) {
+      t += dt;
+      const g = geo();
+
+      tilt += (clamp(sensorTilt + buttonTilt, -1, 1) - tilt) * Math.min(1, dt * 10);
+      slopeV += ((-tilt * 0.12 - slope) * 30 - slopeV * 4) * dt; // 물이 기운 쪽으로 출렁인다
+      slope += slopeV * dt;
+
+      if (state === "playing") {
+        const n = coins.length;
+        let sumX = 0;
+        for (const x of coins) sumX += x;
+        const wave = (0.1 + Math.min(n, 50) * 0.016) * (Math.sin(t * 1.1) + 0.6 * Math.sin(t * 2.3 + 1) + 0.4 * Math.sin(t * 0.37 + 2));
+        omega += (-6 * theta - 2.4 * omega + 2.4 * tilt + 0.005 * sumX + wave) * dt;
+        theta = clamp(theta + omega * dt, -0.9, 0.9);
+
+        const limit = Math.max(0, halfAt(g, g.waterY) - LEMON_RX - 4);
+        lemonV += (-3 * lemonX - 2.5 * lemonV + 60 * tilt) * dt;
+        lemonX += lemonV * dt;
+        if (Math.abs(lemonX) > limit) { lemonX = clamp(lemonX, -limit, limit); lemonV = 0; }
+
+        phase += dt * (1.5 + Math.min(n, 40) * 0.05);
+
+        if (falling) {
+          falling.vy += GRAVITY * dt;
+          falling.y += falling.vy * dt;
+          const [, ty] = topWorld(g);
+          if (falling.y + COIN_H / 2 >= ty) land(g);
+        }
+        if (state === "playing") {
+          const res = findCollapse();
+          if (res) collapse(g, res);
+        }
+        const [, ty] = topWorld(g);
+        camY += (Math.max(0, 180 - ty) - camY) * Math.min(1, dt * 4);
+      }
+
+      // 떨어져 나간 동전: 물에 빠지면 천천히 가라앉아 컵 바닥에 쌓인다
+      for (const d of debris) {
+        if (d.rest) continue;
+        d.vy += GRAVITY * dt * (d.wet ? 0.08 : 1);
+        if (d.wet) { d.vy = Math.min(d.vy, 90); d.vx *= 0.96; }
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        d.a += d.va * dt * (d.wet ? 0.3 : 1);
+        const inside = Math.abs(d.x - g.cx) < halfAt(g, d.y) - 6;
+        if (!d.wet && inside && d.y > surfaceY(g, d.x) && d.y < g.bottom) {
+          d.wet = true;
+          d.vy *= 0.2;
+          splashes.push({ x: d.x, born: t });
+          sfx.splash();
+        }
+        if (d.wet) d.x = clamp(d.x, g.cx - halfAt(g, d.y) + 26, g.cx + halfAt(g, d.y) - 26);
+        const floor = d.wet ? g.bottom - 10 : g.bottom + 4;
+        if (d.y >= floor && (d.wet || !inside)) { d.y = floor; d.rest = true; d.a = 0; }
+        if (d.y > g.H + 400) d.gone = true;
+      }
+      debris = debris.filter((d) => !d.gone).slice(-60);
+      splashes = splashes.filter((s) => t - s.born < 0.7);
+      floats = floats.filter((f) => t - f.born < 1);
+    }
+
+    /* ---------- 그리기 ---------- */
+    function rrect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function drawCoin(x, y) {
+      rrect(x - COIN_W / 2, y - COIN_H / 2 + 0.5, COIN_W, COIN_H - 1, 3);
+      ctx.fillStyle = "#f59e0b";
+      ctx.fill();
+      ctx.strokeStyle = "#92400e";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = "#fde68a";
+      ctx.fillRect(x - COIN_W / 2 + 4, y - COIN_H / 2 + 1.5, COIN_W - 8, 1.6);
+    }
+
+    function glassPath(g) {
+      ctx.beginPath();
+      ctx.moveTo(g.cx - g.topHalf, g.top);
+      ctx.lineTo(g.cx + g.topHalf, g.top);
+      ctx.lineTo(g.cx + g.botHalf, g.bottom);
+      ctx.lineTo(g.cx - g.botHalf, g.bottom);
+      ctx.closePath();
+    }
+
+    function drawLemonStack(g) {
+      const [ox, oy] = lemonOrigin(g);
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.rotate(theta);
+
+      // 레몬 양 끝의 뾰족한 꼭지: 그릇이 아니라 레몬으로 보이게
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(side * (LEMON_RX - 6), -1);
+        ctx.quadraticCurveTo(side * (LEMON_RX + 14), 2, side * (LEMON_RX - 4), 12);
+        ctx.closePath();
+        ctx.fillStyle = "#facc15";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#ca8a04";
+        ctx.stroke();
+      }
+
+      // 레몬 몸통(물에 잠긴 아래쪽 반원)
+      ctx.beginPath();
+      ctx.ellipse(0, 0, LEMON_RX, LEMON_RY, 0, 0, Math.PI);
+      ctx.closePath();
+      ctx.fillStyle = "#facc15";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#ca8a04";
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(-6, 0, LEMON_RX - 22, LEMON_RY - 14, 0, 0, Math.PI);
+      ctx.closePath();
+      ctx.fillStyle = "#fde047"; // 껍질의 밝은 부분
+      ctx.fill();
+      // 껍질 점박이
+      ctx.fillStyle = "#eab308";
+      for (const [px, py] of [[-40, 18], [-18, 28], [10, 30], [34, 22], [-52, 8], [50, 9]]) {
+        ctx.beginPath();
+        ctx.arc(px, py + 4, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 자른 면(과육)
+      ctx.beginPath();
+      ctx.ellipse(0, 0, LEMON_RX, 11, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#fde047";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#ca8a04";
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(0, 0, LEMON_RX - 7, 7, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#fef08a";
+      ctx.fill();
+      ctx.strokeStyle = "#fffbeb";
+      ctx.lineWidth = 1.5;
+      for (let k = 0; k < 8; k += 1) {
+        const a = (k / 8) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * (LEMON_RX - 9), Math.sin(a) * 6);
+        ctx.stroke();
+      }
+
+      coins.forEach((x, i) => drawCoin(x, -(i + 0.5) * COIN_H));
+      ctx.restore();
+    }
+
+    function drawWater(g) {
+      const yTop = g.waterY;
+      const left = g.cx - halfAt(g, yTop) + 3;
+      const right = g.cx + halfAt(g, yTop) - 3;
+      ctx.beginPath();
+      ctx.moveTo(left, surfaceY(g, left));
+      for (let x = left; x <= right; x += 6) ctx.lineTo(x, surfaceY(g, x));
+      ctx.lineTo(right, surfaceY(g, right));
+      ctx.lineTo(g.cx + g.botHalf - 3, g.bottom - 3);
+      ctx.lineTo(g.cx - g.botHalf + 3, g.bottom - 3);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(125, 211, 252, 0.45)";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(left, surfaceY(g, left));
+      for (let x = left; x <= right; x += 6) ctx.lineTo(x, surfaceY(g, x));
+      ctx.strokeStyle = "rgba(14, 165, 233, 0.9)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    function drawLevel(g) {
+      // 수평계: 기울인 반대쪽으로 방울이 간다
+      const w = 110;
+      const x = 12;
+      const y = 12;
+      rrect(x, y, w, 20, 10);
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.fill();
+      ctx.strokeStyle = "#ca8a04";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = "rgba(133,77,14,0.35)";
+      ctx.fillRect(x + w / 2 - 1, y + 3, 2, 14);
+      const level = Math.abs(theta) < 0.05;
+      ctx.beginPath();
+      ctx.arc(x + w / 2 - clamp(tilt, -1, 1) * 42, y + 10, 7, 0, Math.PI * 2);
+      ctx.fillStyle = level ? "#4ade80" : "#fbbf24";
+      ctx.fill();
+      ctx.fillStyle = "#854d0e";
+      ctx.font = "700 11px sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText("수평계", x + w + 6, y + 4);
+    }
+
+    function draw() {
+      const dpr = window.devicePixelRatio || 1;
+      const g = geo();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, g.W, g.H);
+
+      const bg = ctx.createLinearGradient(0, 0, 0, g.H);
+      bg.addColorStop(0, "#fffbeb");
+      bg.addColorStop(1, "#fef3c7");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, g.W, g.H);
+
+      ctx.save();
+      ctx.translate(0, camY);
+
+      // 식탁
+      ctx.fillStyle = "#d6a370";
+      ctx.fillRect(0, g.bottom, g.W, g.H + 400);
+      ctx.fillStyle = "#b9824f";
+      ctx.fillRect(0, g.bottom, g.W, 4);
+
+      glassPath(g);
+      ctx.fillStyle = "rgba(255,255,255,0.5)";
+      ctx.fill();
+
+      for (const d of debris) {
+        ctx.save();
+        ctx.translate(d.x, d.y);
+        ctx.rotate(d.a);
+        drawCoin(0, 0);
+        ctx.restore();
+      }
+
+      drawLemonStack(g);
+      if (falling) drawCoin(falling.x, falling.y);
+      drawWater(g);
+
+      // 유리컵 테두리와 반짝임
+      glassPath(g);
+      ctx.strokeStyle = "rgba(100,116,139,0.7)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(g.cx, g.top, g.topHalf, 8, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(148,163,184,0.35)";
+      ctx.fillRect(g.cx - g.botHalf, g.bottom - 8, g.botHalf * 2, 8);
+      ctx.strokeStyle = "rgba(255,255,255,0.9)";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(g.cx - g.topHalf + 14, g.top + 20);
+      ctx.lineTo(g.cx - g.botHalf + 12, g.bottom - 30);
+      ctx.stroke();
+
+      for (const s of splashes) {
+        const age = t - s.born;
+        ctx.strokeStyle = "rgba(14,165,233," + (1 - age / 0.7) + ")";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(s.x, surfaceY(g, s.x), 8 + age * 70, 3 + age * 12, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (const f of floats) {
+        const age = t - f.born;
+        ctx.globalAlpha = 1 - age;
+        ctx.font = "800 18px sans-serif";
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#fffbeb";
+        ctx.strokeText(f.text, f.x, f.y - age * 40);
+        ctx.fillStyle = f.color;
+        ctx.fillText(f.text, f.x, f.y - age * 40);
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+
+      // 왔다 갔다 하는 다음 동전과 조준선(화면 기준)
+      if (state === "playing" && !falling && t >= nextCoinAt) {
+        const x = moverX(g);
+        const [, ty] = topWorld(g);
+        ctx.setLineDash([4, 6]);
+        ctx.strokeStyle = "rgba(133,77,14,0.3)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x, DROP_Y + 8);
+        ctx.lineTo(x, ty + camY - 6);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        drawCoin(x, DROP_Y);
+        if (placed === 0) {
+          ctx.fillStyle = "#854d0e";
+          ctx.font = "800 15px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("탭해서 떨어뜨리기!", g.cx, DROP_Y - 26);
+        }
+      }
+
+      drawLevel(g);
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.033, (now - (loop.last || now)) / 1000);
+      loop.last = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(canvas.clientWidth * dpr);
+      canvas.height = Math.round(canvas.clientHeight * dpr);
+    }
+
+    /* ---------- 시작·끝 ---------- */
+    function resetGame() {
+      coins = [];
+      placed = 0;
+      perfects = 0;
+      combo = 0;
+      lives = MAX_LIVES;
+      theta = 0; omega = 0; lemonX = 0; lemonV = 0;
+      falling = null;
+      debris = []; splashes = []; floats = [];
+      camY = 0;
+      phase = 0;
+      gamma0 = null; // 지금 자세를 다시 수평 기준으로
+      nextCoinAt = t + 0.4;
+      el.result.hidden = true;
+      setStatus("");
+      showHud();
+    }
+
+    function start() {
+      initAudio();
+      if (!sensorAsked) { sensorAsked = true; setupSensor(); }
+      resetGame();
+      state = "playing";
+      el.start.hidden = true;
+    }
+
+    function gameOver(reason) {
+      if (state !== "playing") return;
+      state = "over";
+      if (falling) {
+        debris.push({ x: falling.x, y: falling.y, vx: 0, vy: falling.vy, a: 0, va: 2 });
+        falling = null;
+      }
+      buzz([100, 50, 200]);
+      setStatus(reason);
+
+      const isRecord = placed > store.best;
+      if (isRecord) store.best = placed;
+      store.runs.push({ name: cleanName(el.nick.value), coins: placed, perfect: perfects });
+      store.runs.sort(byRank);
+      store.runs.length = Math.min(store.runs.length, 10);
+      saveStore();
+      showHud();
+
+      setTimeout(() => {
+        el.reason.textContent = reason;
+        el.big.textContent = "🪙 동전 " + placed + "개 · 퍼펙트 " + perfects + "번";
+        el.grade.textContent = (GRADES.find((g) => placed >= g.min) || GRADES[GRADES.length - 1]).title;
+        el.recordTag.hidden = !isRecord || placed === 0;
+        updateSubmit();
+        renderRank();
+        el.result.hidden = false;
+        el.result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        el.result.focus({ preventScroll: true });
+      }, 1100);
+    }
+
+    /* ---------- 기울기 센서 ---------- */
+    function onOrientation(event) {
+      if (event.gamma == null) return; // PC는 값이 비어 있다
+      if (!sensorOn) {
+        sensorOn = true;
+        setStatus("기울기 센서가 켜졌어요. 폰을 기울여 균형을 잡아요!");
+      }
+      if (gamma0 === null) gamma0 = event.gamma;
+      sensorTilt = clamp((event.gamma - gamma0) / 25, -1, 1);
+    }
+
+    function listen() {
+      window.addEventListener("deviceorientation", onOrientation);
+      setTimeout(() => {
+        if (!sensorOn) setStatus("기울기 센서가 없어요. ◀ ▶ 버튼을 꾹 눌러 균형을 잡아요.");
+      }, 1200);
+    }
+
+    function setupSensor() {
+      if (!("DeviceOrientationEvent" in window)) {
+        setStatus("이 브라우저는 기울기 센서를 지원하지 않아요. ◀ ▶ 버튼으로 해요.");
+        return;
+      }
+      if (typeof DeviceOrientationEvent.requestPermission === "function") {
+        // iPhone: 시작 버튼을 누른 순간에만 권한을 물어볼 수 있다.
+        DeviceOrientationEvent.requestPermission()
+          .then((answer) => {
+            if (answer === "granted") listen();
+            else setStatus("센서 권한이 없어요. ◀ ▶ 버튼으로 균형을 잡아요.");
+          })
+          .catch(() => setStatus("센서를 켜지 못했어요. ◀ ▶ 버튼으로 균형을 잡아요."));
+        return;
+      }
+      listen();
+    }
+
+    /* ---------- 버튼 ---------- */
+    function bindHold(button, dir) {
+      const down = (e) => {
+        e.preventDefault();
+        buttonTilt = dir;
+        button.classList.add("is-down");
+        if (button.setPointerCapture && e.pointerId !== undefined) button.setPointerCapture(e.pointerId);
+      };
+      const up = () => {
+        if (buttonTilt === dir) buttonTilt = 0;
+        button.classList.remove("is-down");
+      };
+      button.addEventListener("pointerdown", down);
+      button.addEventListener("pointerup", up);
+      button.addEventListener("pointercancel", up);
+      button.addEventListener("lostpointercapture", up);
+      // 키보드로 누르면 잠깐만 기울인다
+      button.addEventListener("click", (e) => {
+        if (e.detail !== 0) return;
+        buttonTilt = dir;
+        setTimeout(up, 300);
+      });
+    }
+
+    /* ---------- 랭킹 ---------- */
+    let rankTab = "global";
+    let globalRows = null;
+    let globalState = "idle";
+
+    function byRank(a, b) { return b.coins - a.coins || b.perfect - a.perfect; }
+
+    function cleanName(value) {
+      const name = String(value || "").replace(/[\r\n·\[\]]/g, " ").replace(/\s+/g, " ").trim().slice(0, 12);
+      return name || "익명";
+    }
+
+    // 기록은 "[기록] 이름 · 23개 · 퍼펙트 5" 모양의 GitHub 이슈 제목으로 모은다.
+    function updateSubmit() {
+      const title = "[기록] " + cleanName(el.nick.value) + " · " + placed + "개 · 퍼펙트 " + perfects;
+      const body = "레몬 위 동전 쌓기 기록이에요.\n\n- 동전: " + placed + "개\n- 퍼펙트: " + perfects + "번";
+      el.submit.href = "https://github.com/" + REPO + "/issues/new?title=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(body);
+    }
+
+    function parseRows(issues) {
+      const best = new Map();
+      for (const issue of issues) {
+        if (issue.pull_request || typeof issue.title !== "string") continue;
+        const m = /^\[기록\]\s*(.+?)\s*·\s*(\d+)개\s*·\s*퍼펙트\s*(\d+)\s*$/.exec(issue.title);
+        if (!m) continue;
+        const row = { name: cleanName(m[1]), coins: Number(m[2]), perfect: Number(m[3]) };
+        if (row.coins > 200 || row.perfect > row.coins) continue; // 말이 안 되는 기록은 뺀다
+        const old = best.get(row.name);
+        if (!old || byRank(row, old) < 0) best.set(row.name, row);
+      }
+      return [...best.values()].sort(byRank).slice(0, 10);
+    }
+
+    function loadGlobal() {
+      if (!window.fetch) { globalState = "error"; renderRank(); return; }
+      globalState = "loading";
+      renderRank();
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      fetch("https://api.github.com/repos/" + REPO + "/issues?state=all&per_page=100", {
+        headers: { Accept: "application/vnd.github+json" },
+        signal: controller.signal,
+      })
+        .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then((issues) => { globalRows = parseRows(issues); globalState = "ok"; })
+        .catch(() => { globalState = "error"; })
+        .finally(() => { clearTimeout(timer); renderRank(); });
+    }
+
+    function renderRank() {
+      const isGlobal = rankTab === "global";
+      const rows = isGlobal ? globalRows || [] : store.runs;
+      const mine = cleanName(el.nick.value);
+      if (isGlobal) {
+        el.rankNote.textContent =
+          globalState === "loading" ? "랭킹을 불러오는 중이에요…"
+          : globalState === "error" ? "랭킹을 불러오지 못했어요. 잠시 뒤 ↻ 를 눌러 주세요."
+          : rows.length === 0 ? "아직 올라온 기록이 없어요. 첫 번째 주인공이 되어 보세요!"
+          : "GitHub 이슈에 올라온 기록이에요. 많이 쌓을수록 위에 올라요.";
+      } else {
+        el.rankNote.textContent = rows.length === 0 ? "아직 내 기록이 없어요. 한 판 해 보세요!" : "이 폰에만 저장되는 내 기록이에요.";
+      }
+      el.rankList.replaceChildren();
+      rows.forEach((row, i) => {
+        const li = document.createElement("li");
+        li.className = "rank-row" + (row.name === mine ? " is-mine" : "");
+        const no = document.createElement("span");
+        no.className = "rank-no";
+        no.textContent = ["🥇", "🥈", "🥉"][i] || String(i + 1);
+        const name = document.createElement("span");
+        name.className = "rank-name";
+        name.textContent = row.name;
+        const score = document.createElement("span");
+        score.className = "rank-score";
+        score.textContent = row.coins + "개 · 퍼펙트 " + row.perfect;
+        li.append(no, name, score);
+        el.rankList.append(li);
+      });
+    }
+
+    /* ---------- 연결 ---------- */
+    el.start.addEventListener("click", start);
+    el.again.addEventListener("click", () => { start(); canvas.scrollIntoView({ behavior: "smooth", block: "center" }); });
+    canvas.addEventListener("pointerdown", (e) => { e.preventDefault(); if (state === "playing") drop(); });
+    el.drop.addEventListener("click", () => { if (state === "ready") start(); else drop(); });
+    bindHold(el.left, -1);
+    bindHold(el.right, 1);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.target instanceof HTMLInputElement) return;
+      if (e.key === "ArrowLeft") { buttonTilt = -1; e.preventDefault(); }
+      if (e.key === "ArrowRight") { buttonTilt = 1; e.preventDefault(); }
+      if (e.key === " " && !(e.target instanceof HTMLButtonElement) && !(e.target instanceof HTMLAnchorElement)) {
+        e.preventDefault();
+        if (state === "playing") drop();
+      }
+    });
+    document.addEventListener("keyup", (e) => {
+      if ((e.key === "ArrowLeft" && buttonTilt === -1) || (e.key === "ArrowRight" && buttonTilt === 1)) buttonTilt = 0;
+    });
+
+    el.sound.setAttribute("aria-pressed", String(store.sound));
+    el.sound.textContent = store.sound ? "🔊 소리" : "🔇 소리";
+    el.sound.addEventListener("click", () => {
+      store.sound = !store.sound;
+      saveStore();
+      el.sound.setAttribute("aria-pressed", String(store.sound));
+      el.sound.textContent = store.sound ? "🔊 소리" : "🔇 소리";
+      if (store.sound) initAudio();
+    });
+
+    document.querySelectorAll("#rank-tabs [data-rank]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        rankTab = chip.dataset.rank;
+        document.querySelectorAll("#rank-tabs [data-rank]").forEach((c) => c.setAttribute("aria-pressed", String(c === chip)));
+        renderRank();
+      });
+    });
+    $("rank-refresh").addEventListener("click", loadGlobal);
+    el.nick.value = store.nick;
+    el.nick.addEventListener("input", () => {
+      store.nick = el.nick.value.slice(0, 12);
+      saveStore();
+      updateSubmit();
+      renderRank();
+    });
+
+    // 주소 끝에 #debug 를 붙였을 때만 상태를 들여다볼 수 있다(테스트용).
+    if (location.hash === "#debug") {
+      window.lemonDebug = {
+        info: () => ({ state, placed, perfects, lives, theta, coins: coins.slice() }),
+        gap: () => { const g = geo(); return moverX(g) - topWorld(g)[0]; },
+      };
+    }
+
+    window.addEventListener("resize", resize);
+    resize();
+    showHud();
+    renderRank();
+    loadGlobal();
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
